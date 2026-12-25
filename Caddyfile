@@ -1,0 +1,22 @@
+{$DOMAIN} {
+    encode zstd gzip
+    request_body {
+        max_size 12MB
+    }
+    header {
+        -Server
+        Referrer-Policy no-referrer
+    }
+    reverse_proxy web:8000 {
+        health_uri /ready
+        health_interval 10s
+        transport http {
+            dial_timeout 5s
+            read_timeout 60s
+        }
+    }
+    log {
+        output stdout
+        format json
+    }
+}

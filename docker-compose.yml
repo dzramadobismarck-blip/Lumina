@@ -1,0 +1,41 @@
+services:
+  db:
+    image: postgres:16
+    command: ["postgres", "-c", "max_connections=200", "-c", "shared_buffers=256MB"]
+    environment:
+      POSTGRES_DB: school
+      POSTGRES_USER: school
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
+    volumes: [dbdata:/var/lib/postgresql/data]
+    healthcheck: {test: ["CMD-SHELL", "pg_isready -U school -d school"], interval: 10s, timeout: 5s, retries: 5}
+    security_opt: ["no-new-privileges:true"]
+    restart: unless-stopped
+  redis:
+    image: redis:7-alpine
+    command: ["redis-server", "--maxmemory", "128mb", "--maxmemory-policy", "allkeys-lru", "--save", ""]
+    security_opt: ["no-new-privileges:true"]
+    restart: unless-stopped
+  web:
+    build: .
+    env_file: .env
+    environment:
+      ENV: production
+      DATABASE_URL: postgresql://school:${DB_PASSWORD}@db:5432/school
+      REDIS_URL: redis://redis:6379/0
+      WEB_CONCURRENCY: ${WEB_CONCURRENCY:-4}
+      DB_POOL_SIZE: 5
+      DB_MAX_OVERFLOW: 10
+      RATE_LIMIT_PER_MIN: ${RATE_LIMIT_PER_MIN:-1500}
+      RATE_LIMIT_USER_PER_MIN: ${RATE_LIMIT_USER_PER_MIN:-600}
+    depends_on:
+      db: {condition: service_healthy}
+      redis: {condition: service_started}
+    security_opt: ["no-new-privileges:true"]
+    restart: unless-stopped
+  caddy:
+    image: caddy:2
+    ports: ["80:80", "443:443"]
+    volumes: ["./Caddyfile:/etc/caddy/Caddyfile", "caddydata:/data"]
+    depends_on: [web]
+    restart: unless-stopped
+volumes: {dbdata: {}, caddydata: {}}

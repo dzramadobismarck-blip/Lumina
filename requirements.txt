@@ -1,0 +1,14 @@
+fastapi
+uvicorn
+sqlalchemy>=2.0,<2.1
+pyjwt
+pandas>=2.2,<3
+python-multipart
+reportlab
+pillow
+alembic
+pytest
+httpx
+pdfplumber
+redis
+psycopg2-binary
